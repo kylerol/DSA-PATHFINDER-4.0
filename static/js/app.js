@@ -172,31 +172,8 @@
         const cls = [s.verification_status === 'traced_inferred' ? 'inferred' : '',
                      s.segment_type === 'entrance_access' ? 'access' : '',
                      s.annotation_colour === 'purple' ? 'annotated' : ''].join(' ').trim();
-        const p = svg('path', { d: pathD(s.geometry_coordinates), class: cls, 'data-segment': s.segment_id }, el.lWalk);
-        svg('title', {}, p).textContent = s.annotation_colour === 'purple'
-          ? `${s.segment_name} (original walkway, purple on the latest map, not measured)`
-          : `${s.segment_name} (traced, not measured)`;
+        svg('path', { d: pathD(s.geometry_coordinates), class: cls, 'data-segment': s.segment_id }, el.lWalk);
       });
-    // purple strokes are clickable for details
-    S.walkSegments.filter((s) => s.annotation_colour === 'purple').forEach((s) => {
-      const hit = svg('path', { d: pathD(s.geometry_coordinates), class: 'hit' }, el.lWalk);
-      hit.addEventListener('click', (e) => { e.stopPropagation(); showSegmentInfo(s.segment_id); });
-    });
-  }
-
-  function showSegmentInfo(segmentId) {
-    const s = S.segById[segmentId];
-    if (!s) return;
-    highlightBuilding(null);
-    $$('#layerWalkways path:not(.hit)').forEach((n) => n.classList.toggle('focus', n.dataset.segment === segmentId));
-    el.infoBody.innerHTML = `
-      <div class="info-title"><span class="sw" style="background:var(--walkway)"></span><h3>${esc(s.segment_name)}</h3></div>
-      <p class="kv"><b>Type:</b> original campus walkway (drawn <b>purple</b> on the latest annotated map)</p>
-      <p class="kv"><b>Distance:</b> not measured (stored as NULL) · <b>Status:</b> ${esc(s.verification_status.replace(/_/g, ' '))}</p>
-      ${s.note ? `<p class="kv">${esc(s.note)}</p>` : ''}
-      <p class="kv">Main-route legs may draw their line along it. Its length is never shown as metres.</p>`;
-    el.info.hidden = false;
-    revealCard(el.info);
   }
 
   function drawAlternativePaths() {
@@ -206,13 +183,7 @@
       || (s.segment_type === 'entrance_access' && s.path_id));
     segs.forEach((s) => {
       const cls = [s.segment_type === 'alternative_walkway' ? '' : 'link', s.is_walkable ? '' : 'unverified'].join(' ').trim();
-      const p = svg('path', { d: pathD(s.geometry_coordinates), class: cls, 'data-path': s.path_id || '' }, el.lAlt);
-      if (!s.is_walkable) svg('title', {}, p).textContent = `${s.segment_name} – unverified, not used for routing`;
-    });
-    // wide invisible strokes on top make the thin paths easy to click
-    segs.forEach((s) => {
-      const hit = svg('path', { d: pathD(s.geometry_coordinates), class: 'hit', 'data-path': s.path_id || '' }, el.lAlt);
-      hit.addEventListener('click', (e) => { e.stopPropagation(); showPathInfo(s.path_id); });
+      svg('path', { d: pathD(s.geometry_coordinates), class: cls, 'data-path': s.path_id || '' }, el.lAlt);
     });
   }
 
@@ -663,27 +634,6 @@
     }));
     $('#infoBody [data-set="start"]').addEventListener('click', () => { el.start.value = id; onSelectChange(); toast(`Start: ${b.building_name}`); });
     $('#infoBody [data-set="dest"]').addEventListener('click', () => { el.dest.value = id; onSelectChange(); toast(`Destination: ${b.building_name}`); });
-  }
-
-  function showPathInfo(pathId) {
-    const p = S.altPaths.find((x) => x.path_id === pathId);
-    if (!p) return;
-    highlightBuilding(null);
-    $$('#layerAlternatives path:not(.hit)').forEach((n) => n.classList.toggle('focus', n.dataset.path === pathId));
-    const segs = S.walkSegments.filter((s) => s.path_id === pathId);
-    el.infoBody.innerHTML = `
-      <div class="info-title"><span class="sw" style="background:var(--alt-path)"></span><h3>${esc(p.path_name)}</h3></div>
-      <p class="kv">${esc(p.description || '')}</p>
-      <p class="kv"><b>Measured distance:</b> ${p.distance_m == null ? 'not measured yet' : fmt(p.distance_m) + ' m'}
-        ${p.estimated_distance_m != null ? ` · <b>Estimated length:</b> ≈ ${fmt(p.estimated_distance_m)} m (map-scale estimate)` : ''}
-        · <b>Status:</b> ${esc(p.verification_status)}</p>
-      ${p.possible_excel_match ? `<p class="kv"><b>Excel match:</b> ${esc(p.possible_excel_match)}</p>` : ''}
-      <p class="kv">Modelled as ${segs.filter((s) => s.is_walkable).length} routable walkway segments. Dijkstra includes them on the
-        walkway network (see <i>Walkway route options</i> after a search) using the estimated lengths.</p>
-      ${segs.some((s) => !s.is_walkable)
-        ? `<p class="kv warn">${esc(segs.filter((s) => !s.is_walkable).map((s) => s.note || s.segment_name).join(' '))}</p>` : ''}`;
-    el.info.hidden = false;
-    revealCard(el.info);
   }
 
   function revealCard(card) {
