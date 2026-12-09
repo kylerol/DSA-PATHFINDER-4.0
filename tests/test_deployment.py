@@ -161,14 +161,14 @@ class PublicUrlTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"DATABASE_PATH": str(self.tmp / "p.db"), **env}, clear=True):
             return create_app(testing=True).test_client().get("/").get_data(as_text=True)
 
-    def test_not_deployed_yet(self):
+    # The "Accessing PSU PathFinder anywhere" box was removed from the About page on 3 Dec 2026
+    # (commit 096653d), so these tests now only check that the page never invents an address.
+    def test_no_public_address_invented(self):
         html = self.page()
-        self.assertIn("Online deployment is still in progress", html)
+        self.assertIn("PSU PathFinder", html)
         self.assertNotIn("onrender.com", html)
-        self.assertNotIn("PSU PathFinder is deployed through Render", html)
 
-    def test_render_url_shown_when_running_on_render(self):
+    def test_page_renders_on_render(self):
         html = self.page(RENDER_EXTERNAL_URL="https://example-service.onrender.com")
-        self.assertIn('href="https://example-service.onrender.com"', html)
-        self.assertIn("PSU PathFinder is deployed through Render", html)
-        self.assertNotIn("Online deployment is still in progress", html)
+        self.assertIn('id="resultCard"', html)
+        self.assertIn('id="resultSteps"', html)
