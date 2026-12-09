@@ -330,8 +330,16 @@ code {
   font-size: 40px; font-weight: 800; color: var(--blue); line-height: 1.05;
 }
 .distance small { font-size: 18px; color: var(--muted); }
-.walk-time {
-  font-size: 14px; font-weight: 700; color: #0e7490; margin-top: 2px;
+.walk-stats {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 2px 14px; margin-top: 2px;
+}
+.walk-time,
+.walk-steps {
+  font-size: 14px; font-weight: 700; color: #0e7490;
+}
+.walk-steps::before {
+  content: "·"; margin-right: 8px; color: var(--muted);
 }
 .geo-badge {
   font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
