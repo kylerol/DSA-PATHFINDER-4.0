@@ -40,6 +40,20 @@ import map_processor
 # Campus Navigator prototype). Only a display estimate.
 WALKING_SPEED_M_PER_MIN = 80
 
+# average length of one walking step, used for the "≈ N steps" estimate. 0.75 m is a PROVISIONAL
+# ASSUMPTION for an average adult step, not a measurement: change it here if the group measures its
+# own value. Website users are never asked for body measurements.
+AVERAGE_STEP_LENGTH_M = 0.75
+
+
+def estimate_steps(distance_m, step_length_m=AVERAGE_STEP_LENGTH_M):
+    """Estimated walking steps = ceiling(route distance / average step length).
+    Returns None when there is no valid distance, so the page can show "Unavailable" instead of a number."""
+    if (distance_m is None or not math.isfinite(distance_m)
+            or distance_m < 0 or step_length_m <= 0):
+        return None
+    return math.ceil(round(distance_m / step_length_m, 6))   # round() removes float noise such as 2.0000000004
+
 # segment types allowed when the Excel option is the MAIN route ("use the main road")
 MAIN_ROUTE_TYPES = {"original_walkway", "entrance_access", "main_gate_access"}
 # alternative routes may also use the hand-drawn orange paths
@@ -676,6 +690,8 @@ def find_route(conn, start, destination, exclude_flagged=False):
                            "map-scale estimate" + (f" ({calibration['metres_per_px']:g} m per map pixel)" if calibration else "")),
         "walking_time_min": max(1, round(total / WALKING_SPEED_M_PER_MIN)),
         "walking_speed_m_per_min": WALKING_SPEED_M_PER_MIN,
+        "estimated_steps": estimate_steps(total),                  # same distance as the walking time
+        "average_step_length_m": AVERAGE_STEP_LENGTH_M,
         "route": [{"building_id": r, "building_name": buildings[r]["building_name"], "short_name": buildings[r]["short_name"],
                    "x_percent": buildings[r]["x_percent"], "y_percent": buildings[r]["y_percent"]} for r in (start, destination)],
         "route_type": rtype, "route_type_label": ROUTE_TYPE_LABELS[rtype],
