@@ -827,6 +827,11 @@
     $('#resultApprox').textContent = r.distance_status === 'measured' ? '' : '≈ ';
     $('#resultTime').textContent = `≈ ${r.walking_time_min} min walk`;
     $('#resultTime').title = `Estimated at ${r.walking_speed_m_per_min} m per minute`;
+    // estimated walking steps: calculated by the server from the SAME route distance (never from map pixels)
+    const steps = $('#resultSteps');
+    steps.textContent = Number.isFinite(r.estimated_steps) ? `≈ ${r.estimated_steps.toLocaleString()} steps` : 'Steps: Unavailable';
+    steps.title = Number.isFinite(r.estimated_steps)
+      ? `Estimated at ${r.average_step_length_m} m per step (an average step length, not a measurement)` : 'No valid route distance';
     const badge = $('#geoBadge');
     badge.className = `geo-badge ${r.distance_status}`;
     badge.textContent = { measured: 'Measured distance', estimated: 'Estimated (map scale)', mixed: 'Partly estimated' }[r.distance_status];
