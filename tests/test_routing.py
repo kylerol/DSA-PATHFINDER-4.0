@@ -147,6 +147,40 @@ class CampusRoutingTests(unittest.TestCase):
                         d = graph.shortest_path(g, a, b)[0]
                         self.assertAlmostEqual(d, fw[a][b], places=6, msg=f"{a}->{b}")
 
+    def test_walkway_dijkstra_matches_every_possible_route(self):
+        """Independent check that does NOT use Dijkstra: list EVERY simple route (no point visited twice)
+        between each door of the start and each door of the destination, for all 182 building pairs, and
+        compare the shortest of them with Dijkstra's answer. A route that repeats a point contains a loop of
+        length >= 0, so it can never be shorter; checking the simple routes is therefore enough."""
+        nodes = database.get_walkway_nodes(self.conn)
+        wg = graph.build_walkway_graph(database.get_walkway_segments(self.conn), graph.ALL_ROUTE_TYPES)
+        buildings = [b["building_id"] for b in database.get_buildings(self.conn)]
+        total_routes = 0
+        for a in buildings:
+            for b in buildings:
+                if a == b:
+                    continue
+                sources = [n for n in graph.access_nodes(nodes, a) if n in wg]
+                targets = {n for n in graph.access_nodes(nodes, b) if n in wg}
+                lengths = []
+
+                def walk(u, dist, on_path):                       # depth-first search over simple paths
+                    if u in targets:
+                        lengths.append(dist)
+                    for e in wg.neighbors(u):
+                        if e.target not in on_path:
+                            on_path.add(e.target)
+                            walk(e.target, dist + e.weight, on_path)
+                            on_path.remove(e.target)
+
+                for s in sources:
+                    walk(s, 0.0, {s})
+                result = graph.dijkstra(wg, sources, targets)
+                self.assertTrue(lengths, f"{a}->{b} has no route")
+                self.assertAlmostEqual(result["distances"][result["reached"]], min(lengths), places=6, msg=f"{a}->{b}")
+                total_routes += len(lengths)
+        self.assertGreater(total_routes, 182)                     # many alternatives were compared, not one each
+
     def test_exclude_flagged(self):
         m = self.route("college_arts_education", "new_engineering_bldg")["measured_reference"]
         self.assertEqual(m["shortest_available_m"], 3.0)
