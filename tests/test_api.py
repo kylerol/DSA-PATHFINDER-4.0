@@ -1,4 +1,5 @@
 """Flask API and website: every endpoint, the JSON shapes, input validation and the page sections."""
+import math
 import json
 import re
 import shutil
@@ -65,8 +66,25 @@ class ApiTests(unittest.TestCase):
         self.assertEqual((d["unit"], d["geometry_verified"]), ("meters", False))
         self.assertAlmostEqual(d["distance"], sum(s["weight_m"] for s in d["route_segments"]), places=1)
         self.assertEqual(d["walking_time_min"], max(1, round(d["distance"] / graph.WALKING_SPEED_M_PER_MIN)))
+        # estimated steps use the SAME distance: ceil(17.53 / 0.75) = 24
+        self.assertEqual(d["average_step_length_m"], graph.AVERAGE_STEP_LENGTH_M)
+        self.assertEqual(d["estimated_steps"], math.ceil(d["distance"] / graph.AVERAGE_STEP_LENGTH_M))
         self.assertEqual(d["geometry_status"], "traced")
         self.assertGreater(len(d["route_geometry"]), 1)
+
+    def test_estimated_steps(self):
+        self.assertEqual(graph.estimate_steps(17.53, 0.75), 24)     # 23.37 -> rounded UP
+        self.assertEqual(graph.estimate_steps(1.5, 0.75), 2)        # exact multiple stays 2
+        self.assertEqual(graph.estimate_steps(0.0, 0.75), 0)
+        for bad in (None, float("nan"), float("inf"), -5):
+            self.assertIsNone(graph.estimate_steps(bad))            # page shows "Unavailable"
+        self.assertIsNone(graph.estimate_steps(10, 0))
+        js = (ROOT / "static/js/app.js").read_text(encoding="utf-8")
+        html = (ROOT / "templates/index.html").read_text(encoding="utf-8")
+        self.assertIn('id="resultTime"', html)
+        self.assertIn('id="resultSteps"', html)                    # steps sit beside the walking time
+        self.assertIn("r.estimated_steps", js)
+        self.assertIn("Unavailable", js)
 
     def test_route_errors(self):
         cases = [({"start": "", "destination": "ptbi"}, 400, "MISSING_START"),
