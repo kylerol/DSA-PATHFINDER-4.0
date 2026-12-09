@@ -51,8 +51,8 @@
           and alternative walking paths, and finds the shortest walking route between any two places with Dijkstra's
           algorithm.</p>
         <p class="hero-sub">Choose where you are and where you need to go. The route appears on the map right away. It
-          follows the campus walkways and never cuts through a building. You also see its length, a walking-time estimate,
-          and the distance the group measured on campus for the same pair of places.</p>
+          follows the campus walkways and never cuts through a building. You also see its length, an estimated walking time
+          and an estimated number of walking steps, and you can compare it with the other walkway routes.</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="#navigate" id="startNavBtn">Start Navigation</a>
           <a class="btn btn-ghost btn-lg" href="#about">How it works</a>
@@ -79,7 +79,7 @@
       <img src="{{ url_for('static', filename='images/campus_map.png') }}" alt="" loading="lazy">
       <div>
         <h2>Campus map</h2>
-        <p>Full-screen map with search, shortest routes and walking directions.</p>
+        <p>Full-screen map with search, shortest routes, walking time and steps.</p>
         <button class="btn btn-primary" type="button" data-open-map>Open the campus map</button>
       </div>
     </div>
@@ -144,7 +144,7 @@
               <div>
                 <small class="eyebrow">Shortest walking route</small>
                 <div class="distance"><span class="approx" id="resultApprox"></span><span id="resultDistance">–</span><small> m</small></div>
-                <div class="walk-time" id="resultTime"></div>
+                <div class="walk-stats"><span class="walk-time" id="resultTime"></span><span class="walk-steps" id="resultSteps"></span></div>
               </div>
               <span class="geo-badge" id="geoBadge">traced</span>
             </div>
@@ -245,7 +245,7 @@
             or office.</p>
           <p>The website provides a digital representation of the campus buildings, their possible entrances, the original
             campus walkways and the available alternative walking paths. Through graph data structures and Dijkstra's
-            algorithm it determines the shortest available route from the walking distances the group measured. A min-heap
+            algorithm it determines the shortest available route along the traced campus walkways. A min-heap
             priority queue (Python <code>heapq</code>) selects the next closest location during the search, and dictionaries
             give fast look-up of locations, distances and previous stops. SQLite stores the campus information, walkway
             data, route measurements and the navigation history.</p>
@@ -288,8 +288,8 @@
               on the latest annotated map are <span class="t-purple">original campus walkways</span>; orange lines are
               <span class="t-orange">alternative walking paths</span>. The two are never merged.</li>
             <li><b>Measured distances.</b> The building-to-building walking distances come from the group's Excel workbook
-              (91 pairs). A missing or "N/A" value stays empty; no distance is guessed. These measurements are shown with
-              every route as "Measured by the group", and they are used to work out the map scale.</li>
+              (91 pairs). A missing or "N/A" value stays empty; no distance is guessed. These measurements are kept in SQLite,
+              shown with each search in the route history, and used to work out the map scale.</li>
             <li><b>Walkway graph.</b> Every walkway junction, building entrance and the Main Gate is a vertex; every traced
               walkway segment (purple, orange and the Quadrangle walkway) is an edge whose weight is its length in metres.
               No segment has been measured on site yet, so each length is a map-scale estimate: 0.218 m per map pixel,
@@ -300,10 +300,10 @@
             <li><b>One route, one line.</b> The line on the map is made only from the segments Dijkstra chose, and every
               segment has been checked against all building footprints, so the route never cuts through a building.</li>
             <li><b>Compare routes.</b> The result also lists the shortest route on the original walkways only, the shortest
-              with the orange paths, the shortest through the Quadrangle, and the group's measured routes. Each one can be
-              drawn as a dashed line for comparison.</li>
-            <li><b>Result.</b> Flask returns the result as JSON; the page only draws what the server calculated and saves
-              the search in the route history (SQLite).</li>
+              with the orange paths and the shortest through the Quadrangle. Each one can be drawn as a dashed line for
+              comparison.</li>
+            <li><b>Result.</b> Flask returns the result as JSON; the page only draws what the server calculated, shows the
+              estimated walking time and steps, and saves the search in the route history (SQLite).</li>
           </ol>
           <p class="muted">The Quadrangle internal walkway inside Engineering Bldg. 1 is modelled as a separate walkable
             area, so routes may use it without ever crossing the building's actual structure. When it gives the shortest
